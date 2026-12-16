@@ -1,715 +1,167 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peta Poligon Sebaran Penduduk Kab. Cianjur</title>
+  
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
 
-<title>Peta Kepadatan Penduduk Kabupaten Cianjur</title>
-
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    font-family: Arial, sans-serif;
-    background: #f1f4f8;
-    color: #263238;
-}
-
-/* HEADER */
-.header {
-    background: linear-gradient(120deg,#123456,#176b87);
-    color: white;
-    text-align: center;
-    padding: 27px 15px;
-}
-
-.header h1 {
-    font-size: 25px;
-    margin-bottom: 10px;
-}
-
-.header p {
-    font-size: 14px;
-    line-height: 1.6;
-}
-
-/* INFORMASI */
-.dashboard {
-    display: grid;
-    grid-template-columns: repeat(3,1fr);
-    gap: 15px;
-    padding: 18px;
-}
-
-.stat-card {
-    background: white;
-    padding: 20px;
-    border-radius: 9px;
-    text-align: center;
-    box-shadow: 0 2px 8px #0001;
-}
-
-.stat-card h2 {
-    color: #176b87;
-    font-size: 23px;
-    margin-bottom: 7px;
-}
-
-.stat-card p {
-    font-size: 13px;
-    color: #666;
-}
-
-/* TOOLBAR */
-.toolbar {
-    background: white;
-    margin: 0 18px;
-    padding: 15px;
-    border-radius: 8px;
-    display: flex;
-    gap: 10px;
-}
-
-.toolbar input {
-    flex: 1;
-    padding: 12px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    outline: none;
-}
-
-button {
-    background: #176b87;
-    color: white;
-    border: none;
-    padding: 12px 18px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-button:hover {
-    background: #123456;
-}
-
-/* PETA */
-.map-section {
-    padding: 18px;
-}
-
-.section-title {
-    margin-bottom: 12px;
-}
-
-.section-title h2 {
-    font-size: 19px;
-    color: #123456;
-    margin-bottom: 5px;
-}
-
-.section-title p {
-    font-size: 13px;
-    color: #666;
-}
-
-#map {
-    width: 100%;
-    height: 68vh;
-    min-height: 450px;
-    border-radius: 10px;
-    border: 2px solid white;
-    box-shadow: 0 3px 12px #0002;
-}
-
-/* LEGENDA */
-.legend {
-    background: white;
-    padding: 18px;
-    margin-top: 15px;
-    border-radius: 9px;
-    box-shadow: 0 2px 8px #0001;
-}
-
-.legend h3 {
-    font-size: 15px;
-    margin-bottom: 13px;
-}
-
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin: 9px 0;
-    font-size: 13px;
-}
-
-.color {
-    width: 22px;
-    height: 17px;
-    border: 1px solid #aaa;
-    border-radius: 3px;
-}
-
-/* FOOTER */
-.footer {
-    background: #123456;
-    color: white;
-    text-align: center;
-    padding: 20px;
-    font-size: 12px;
-    line-height: 1.8;
-}
-
-/* RESPONSIVE */
-@media(max-width:650px) {
-    .dashboard {
-        grid-template-columns: 1fr;
+  <style>
+    body { margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+    #map { width: 100%; height: 100vh; }
+    .info-panel {
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+      border-radius: 8px;
+      max-width: 280px;
     }
-
-    .toolbar {
-        flex-wrap: wrap;
-        margin: 0 12px;
+    .info-panel h4 { margin: 0 0 6px; color: #1e293b; font-size: 15px; }
+    .info-panel p { margin: 0; font-size: 12px; color: #475569; line-height: 1.4; }
+    .legend {
+      background: white;
+      padding: 10px 12px;
+      border-radius: 6px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      font-size: 12px;
+      line-height: 1.6;
     }
-
-    .toolbar input {
-        min-width: 100%;
+    .legend i {
+      width: 14px; height: 14px;
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: middle;
     }
-
-    .map-section {
-        padding: 12px;
-    }
-
-    .header h1 {
-        font-size: 19px;
-    }
-
-    #map {
-        height: 65vh;
-    }
-}
-</style>
+  </style>
 </head>
-
 <body>
 
-<!-- HEADER -->
-<header class="header">
-    <h1>PETA KEPADATAN PENDUDUK</h1>
-    <p>KABUPATEN CIANJUR - JAWA BARAT</p>
-    <p>Sistem Informasi Geografis (SIG)</p>
-</header>
+  <div id="map"></div>
 
-<!-- DASHBOARD -->
-<section class="dashboard">
+  <script>
+    var map = L.map('map').setView([-7.0200, 107.1400], 10);
 
-    <div class="stat-card">
-        <h2 id="total-kecamatan">-</h2>
-        <p>Jumlah Wilayah</p>
-    </div>
-
-    <div class="stat-card">
-        <h2 id="total-penduduk">-</h2>
-        <p>Total Penduduk</p>
-    </div>
-
-    <div class="stat-card">
-        <h2 id="rata-rata">-</h2>
-        <p>Rata-rata Kepadatan (jiwa/km²)</p>
-    </div>
-
-</section>
-
-<!-- PENCARIAN -->
-<div class="toolbar">
-
-    <input
-        type="text"
-        id="search"
-        placeholder="Cari nama kecamatan..."
-    >
-
-    <button onclick="searchArea()">
-        Cari
-    </button>
-
-    <button onclick="resetMap()">
-        Reset Peta
-    </button>
-
-</div>
-
-<!-- PETA -->
-<section class="map-section">
-
-    <div class="section-title">
-        <h2>Peta Persebaran Kepadatan Penduduk</h2>
-        <p>
-            Visualisasi tingkat kepadatan penduduk
-            berdasarkan wilayah kecamatan.
-        </p>
-    </div>
-
-    <div id="map"></div>
-
-    <!-- LEGENDA -->
-    <div class="legend">
-
-        <h3>LEGENDA KEPADATAN PENDUDUK</h3>
-
-        <div class="legend-item">
-            <div class="color" style="background:#ffffb2"></div>
-            <span>Sangat Rendah</span>
-        </div>
-
-        <div class="legend-item">
-            <div class="color" style="background:#fecc5c"></div>
-            <span>Rendah</span>
-        </div>
-
-        <div class="legend-item">
-            <div class="color" style="background:#fd8d3c"></div>
-            <span>Sedang</span>
-        </div>
-
-        <div class="legend-item">
-            <div class="color" style="background:#f03b20"></div>
-            <span>Tinggi</span>
-        </div>
-
-        <div class="legend-item">
-            <div class="color" style="background:#bd0026"></div>
-            <span>Sangat Tinggi</span>
-        </div>
-
-    </div>
-
-</section>
-
-<footer class="footer">
-    PETA KEPADATAN PENDUDUK KABUPATEN CIANJUR
-    <br>
-    Provinsi Jawa Barat
-    <br>
-    Peta dasar © OpenStreetMap
-</footer>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<script>
-
-// ====================================
-// INISIALISASI PETA
-// ====================================
-
-const map = L.map('map').setView(
-    [-6.8173,107.1390],10
-);
-
-L.tileLayer(
-    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19
-    }
-).addTo(map);
-
-
-// ====================================
-// VARIABEL
-// ====================================
-
-let geojsonLayer;
-let geojsonData;
-let currentLayers = [];
-
-
-// ====================================
-// WARNA KEPADATAN
-// ====================================
-
-const colors = [
-    '#ffffb2',
-    '#fecc5c',
-    '#fd8d3c',
-    '#f03b20',
-    '#bd0026'
-];
-
-
-// ====================================
-// MEMBACA DATA
-// ====================================
-
-function getName(p) {
-    return p.KECAMATAN ||
-           p.kecamatan ||
-           p.NAMOBJ ||
-           p.name ||
-           p.NAME_3 ||
-           p.WADMKC ||
-           p.nama ||
-           'Tidak diketahui';
-}
-
-function getPopulation(p) {
-    return Number(
-        p.penduduk ??
-        p.PENDUDUK ??
-        p.jumlah_penduduk ??
-        p.JUMLAH_PENDUDUK ??
-        0
-    );
-}
-
-function getArea(p) {
-    return Number(
-        p.luas_km2 ??
-        p.LUAS_KM2 ??
-        p.area_km2 ??
-        p.luas ??
-        0
-    );
-}
-
-function getDensity(p) {
-
-    const existing = Number(
-        p.kepadatan ??
-        p.KEPADATAN ??
-        p.density ??
-        0
-    );
-
-    if (existing > 0) {
-        return existing;
-    }
-
-    const population = getPopulation(p);
-    const area = getArea(p);
-
-    return area > 0 ? population / area : 0;
-}
-
-
-// ====================================
-// KLASIFIKASI KEPADATAN
-// ====================================
-
-let breaks = [];
-
-function calculateBreaks(values) {
-
-    const sorted = [...values]
-        .filter(v => v > 0)
-        .sort((a,b) => a-b);
-
-    if (sorted.length === 0) {
-        breaks = [];
-        return;
-    }
-
-    breaks = [0,1,2,3,4].map(i => {
-
-        const index = Math.min(
-            sorted.length - 1,
-            Math.floor(i * sorted.length / 5)
-        );
-
-        return sorted[index];
-
-    });
-
-}
-
-function getClass(density) {
-
-    if (!breaks.length || density <= 0) {
-        return 0;
-    }
-
-    let index = 0;
-
-    for (let i = 1; i < breaks.length; i++) {
-
-        if (density >= breaks[i]) {
-            index = i;
-        }
-
-    }
-
-    return Math.min(index,4);
-}
-
-
-// ====================================
-// STYLE WILAYAH
-// ====================================
-
-function style(feature) {
-
-    const density = getDensity(feature.properties);
-
-    return {
-        fillColor: colors[getClass(density)],
-        weight: 1.5,
-        color: '#ffffff',
-        opacity: 1,
-        fillOpacity: 0.8
-    };
-
-}
-
-
-// ====================================
-// POPUP INFORMASI
-// ====================================
-
-function onEachFeature(feature, layer) {
-
-    const p = feature.properties;
-
-    const name = getName(p);
-    const population = getPopulation(p);
-    const area = getArea(p);
-    const density = getDensity(p);
-
-    layer.bindPopup(`
-
-        <div style="min-width:200px">
-
-            <h3 style="color:#176b87">
-                Kecamatan ${name}
-            </h3>
-
-            <hr>
-
-            <p>
-                <b>Jumlah Penduduk:</b><br>
-                ${population.toLocaleString('id-ID')} jiwa
-            </p>
-
-            <br>
-
-            <p>
-                <b>Luas Wilayah:</b><br>
-                ${area.toLocaleString('id-ID')} km²
-            </p>
-
-            <br>
-
-            <p>
-                <b>Kepadatan Penduduk:</b><br>
-                ${density.toLocaleString('id-ID',{
-                    maximumFractionDigits:2
-                })} jiwa/km²
-            </p>
-
-        </div>
-
-    `);
-
-    layer.bindTooltip(name);
-
-    layer.on({
-
-        mouseover: function(e) {
-
-            e.target.setStyle({
-                weight: 3,
-                color: '#222',
-                fillOpacity: 1
-            });
-
-            e.target.bringToFront();
-
-        },
-
-        mouseout: function(e) {
-
-            geojsonLayer.resetStyle(e.target);
-
-        }
-
-    });
-
-}
-
-
-// ====================================
-// DASHBOARD STATISTIK
-// ====================================
-
-function updateDashboard(features) {
-
-    let population = 0;
-    let area = 0;
-
-    features.forEach(feature => {
-
-        population += getPopulation(feature.properties);
-        area += getArea(feature.properties);
-
-    });
-
-    const average = area > 0
-        ? population / area
-        : 0;
-
-    document.getElementById(
-        'total-kecamatan'
-    ).textContent = features.length;
-
-    document.getElementById(
-        'total-penduduk'
-    ).textContent = population.toLocaleString('id-ID');
-
-    document.getElementById(
-        'rata-rata'
-    ).textContent = average.toLocaleString(
-        'id-ID',
-        {maximumFractionDigits:1}
-    );
-
-}
-
-
-// ====================================
-// MEMUAT GEOJSON
-// ====================================
-
-fetch('data/kecamatan-cianjur.geojson')
-
-.then(response => {
-
-    if (!response.ok) {
-        throw new Error('Data GeoJSON tidak ditemukan');
-    }
-
-    return response.json();
-
-})
-
-.then(data => {
-
-    geojsonData = data;
-
-    const values = data.features.map(
-        feature => getDensity(feature.properties)
-    );
-
-    calculateBreaks(values);
-
-    geojsonLayer = L.geoJSON(data, {
-
-        style: style,
-
-        onEachFeature: onEachFeature
-
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
-    currentLayers = geojsonLayer.getLayers();
+    var info = L.control({ position: 'topright' });
+    info.onAdd = function () {
+      this._div = L.DomUtil.create('div', 'info-panel');
+      this._div.innerHTML = '<h4>Peta Sebaran Penduduk Kab. Cianjur</h4><p id="status-peta">Memuat batas wilayah & CSV...</p>';
+      return this._div;
+    };
+    info.addTo(map);
 
-    map.fitBounds(geojsonLayer.getBounds());
+    var legend = L.control({ position: 'bottomright' });
+    legend.onAdd = function () {
+      var div = L.DomUtil.create('div', 'legend');
+      div.innerHTML = '<strong>Jumlah Penduduk</strong><br>' +
+        '<i style="background:#dc2626"></i> > 120.000 jiwa<br>' +
+        '<i style="background:#f97316"></i> 80.000 – 120.000 jiwa<br>' +
+        '<i style="background:#eab308"></i> 50.000 – 79.999 jiwa<br>' +
+        '<i style="background:#16a34a"></i> < 50.000 jiwa<br>' +
+        '<i style="background:#94a3b8"></i> Data belum cocok';
+      return div;
+    };
+    legend.addTo(map);
 
-    updateDashboard(data.features);
-
-})
-
-.catch(error => {
-
-    console.error(error);
-
-    alert(
-        'Gagal memuat data. Periksa file GeoJSON dan atribut datanya.'
-    );
-
-});
-
-
-// ====================================
-// PENCARIAN WILAYAH
-// ====================================
-
-function searchArea() {
-
-    const keyword = document
-        .getElementById('search')
-        .value.toLowerCase()
-        .trim();
-
-    if (!keyword || !geojsonLayer) return;
-
-    let found = false;
-
-    geojsonLayer.eachLayer(layer => {
-
-        const name = getName(
-            layer.feature.properties
-        ).toLowerCase();
-
-        if (name.includes(keyword)) {
-
-            map.fitBounds(layer.getBounds());
-
-            layer.openPopup();
-
-            found = true;
-
-        }
-
-    });
-
-    if (!found) {
-        alert('Nama kecamatan tidak ditemukan!');
+    function tentukanWarna(jumlah) {
+      if (!jumlah || jumlah <= 0) return '#94a3b8';
+      if (jumlah > 120000) return '#dc2626';
+      if (jumlah >= 80000) return '#f97316';
+      if (jumlah >= 50000) return '#eab308';
+      return '#16a34a';
     }
 
-}
+    function bersihkanNama(teks) {
+      return (teks || "")
+        .toString()
+        .trim()
+        .toUpperCase()
+        .replace(/^KEC\.?\s+/i, '')
+        .replace(/^KECAMATAN\s+/i, '')
+        .replace(/\s+/g, '');
+    }
 
-
-// ====================================
-// RESET PETA
-// ====================================
-
-function resetMap() {
-
-    document.getElementById('search').value = '';
-
-    if (geojsonLayer) {
-
-        map.fitBounds(geojsonLayer.getBounds());
-
-        geojsonLayer.eachLayer(layer => {
-
-            geojsonLayer.resetStyle(layer);
-
+    // 1. Baca file CSV terlebih dahulu
+    Papa.parse('data_penduduk_cianjur.csv', {
+      download: true,
+      header: true,
+      skipEmptyLines: true,
+      complete: function(csvResults) {
+        var dataPenduduk = {};
+        csvResults.data.forEach(function(row) {
+          var keys = Object.keys(row);
+          var nama = bersihkanNama(row.kecamatan || row.Kecamatan || row.KECAMATAN || row[keys[0]]);
+          var nilaiRaw = (row.penduduk || row.Penduduk || row.jumlah_penduduk || row.kepadatan || row[keys[1]] || "0").toString();
+          var angka = parseFloat(nilaiRaw.replace(/[^0-9.-]/g, ''));
+          if (nama && angka > 0) {
+            dataPenduduk[nama] = angka;
+          }
         });
 
-    }
+        // 2. Muat file GeoJSON batas kecamatan Cianjur
+        // Ganti 'cianjur_kecamatan.geojson' sesuai nama file GeoJSON Anda
+        fetch('cianjur_kecamatan.geojson')
+          .then(function(response) {
+            if (!response.ok) throw new Error("File GeoJSON tidak ditemukan");
+            return response.json();
+          })
+          .then(function(geojsonData) {
+            var cocok = 0;
+            var total = geojsonData.features.length;
 
-}
+            var layerGeoJson = L.geoJSON(geojsonData, {
+              style: function(feature) {
+                var p = feature.properties || {};
+                var namaGeo = bersihkanNama(p.WADMKC || p.NAMOBJ || p.kecamatan || p.KECAMATAN || p.name || p.NAME_3);
+                var jumlah = dataPenduduk[namaGeo] || 0;
+                if (jumlah > 0) cocok++;
 
+                return {
+                  fillColor: tentukanWarna(jumlah),
+                  weight: 1.5,
+                  opacity: 1,
+                  color: '#ffffff',
+                  fillOpacity: 0.75
+                };
+              },
+              onEachFeature: function(feature, layer) {
+                var p = feature.properties || {};
+                var namaAsli = p.WADMKC || p.NAMOBJ || p.kecamatan || p.KECAMATAN || p.name || p.NAME_3 || "Wilayah";
+                var namaBersih = bersihkanNama(namaAsli);
+                var jumlah = dataPenduduk[namaBersih];
 
-// ====================================
-// ENTER UNTUK PENCARIAN
-// ====================================
+                var isiPopup = "<strong>Kecamatan " + namaAsli + "</strong><br>" +
+                  (jumlah ? "Penduduk: " + jumlah.toLocaleString('id-ID') + " jiwa" : "Data CSV tidak ditemukan");
+                layer.bindPopup(isiPopup);
 
-document.getElementById('search')
-.addEventListener('keydown', function(e) {
+                layer.on({
+                  mouseover: function(e) {
+                    e.target.setStyle({ weight: 3, color: '#1e293b', fillOpacity: 0.9 });
+                  },
+                  mouseout: function(e) {
+                    layerGeoJson.resetStyle(e.target);
+                  }
+                });
+              }
+            }).addTo(map);
 
-    if (e.key === 'Enter') {
-        searchArea();
-    }
-
-});
-
-</script>
+            map.fitBounds(layerGeoJson.getBounds());
+            document.getElementById('status-peta').innerHTML =
+              "Wilayah cocok: <strong>" + cocok + " dari " + total + " poligon</strong>.<br>Klik wilayah untuk detail.";
+          })
+          .catch(function(err) {
+            document.getElementById('status-peta').innerHTML =
+              "File <code>cianjur_kecamatan.geojson</code> belum ada di repositori.";
+          });
+      }
+    });
+  </script>
 
 </body>
 </html>
